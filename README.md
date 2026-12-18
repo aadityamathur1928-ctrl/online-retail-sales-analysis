@@ -74,6 +74,26 @@ see `outputs/kpi_summary.csv` and `outputs/data_quality.csv`):
   in the raw ranking and are handled properly on Day 5.
 - Charts: `outputs/monthly_revenue.png`, `outputs/revenue_by_country_top10.png`.
 
+### Day 2: monthly trend
+
+`outputs/monthly_revenue.csv` now also shows customers per month, average
+order value (AOV = revenue ÷ orders), and month-on-month (MoM) revenue change.
+
+- **The autumn surge brought in more buyers, not just bigger baskets:**
+  revenue jumped **47.61% in Sep 2011** (£644,051.04 → £950,690.20), with
+  customers up 35.40% (935 → 1,266) and orders up 37.11% (1,280 → 1,755)
+  from Aug. Nov 2011, the peak full month, had the most customers (1,664)
+  but an AOV of £435.15, below Sep (£541.70) and Oct (£536.88).
+- **Earlier months swing sharply:** Feb 2011 is the lowest full month
+  (£446,084.92, −21.48% MoM), followed by +33.18% in Mar, −21.16% in Apr
+  and +44.62% in May — single-month moves should not be read as steady growth.
+- **Scale of the peak season:** Sep–Nov 2011 together brought in
+  £3,142,538.26, 35.36% of the year's cleaned revenue; Nov alone was
+  2.59× Feb.
+- **Partial-month caution:** Dec 2011 covers only 1–9 Dec, so its −55.27%
+  MoM change and £664.77 AOV are not comparable with full months and do
+  not show a collapse in demand.
+
 ## Limitations
 
 - Cancelled invoices (InvoiceNo starting with `C`) are excluded from revenue KPIs.

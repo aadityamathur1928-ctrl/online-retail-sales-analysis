@@ -71,10 +71,18 @@ def main() -> None:
     monthly = (
         clean.assign(month=clean["InvoiceDate"].dt.to_period("M").dt.to_timestamp())
         .groupby("month")
-        .agg(orders=("InvoiceNo", "nunique"), revenue_gbp=("Revenue", "sum"))
+        .agg(
+            orders=("InvoiceNo", "nunique"),
+            customers=("CustomerID", "nunique"),
+            revenue_gbp=("Revenue", "sum"),
+        )
         .reset_index()
     )
     monthly["revenue_gbp"] = monthly["revenue_gbp"].round(2)
+    monthly["avg_order_value_gbp"] = (
+        monthly["revenue_gbp"] / monthly["orders"]
+    ).round(2)
+    monthly["revenue_mom_pct"] = monthly["revenue_gbp"].pct_change().mul(100).round(2)
     monthly.to_csv(OUT / "monthly_revenue.csv", index=False)
 
     fig, ax = plt.subplots(figsize=(10, 4))
