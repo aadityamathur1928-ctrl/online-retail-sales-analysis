@@ -1,0 +1,6 @@
+step,rows
+rows_loaded,541909
+after_drop_missing_customer_or_date,406829
+after_remove_cancellations,397924
+after_positive_quantity_and_price,397884
+after_deduplicate,392692

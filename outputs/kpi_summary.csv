@@ -1,0 +1,10 @@
+metric,value
+total_revenue_gbp,8887208.89
+orders,18532
+customers,4338
+products,3665
+avg_order_value_gbp,479.56
+avg_revenue_per_customer_gbp,2048.69
+first_invoice_date,2010-12-01
+last_invoice_date,2011-12-09
+clean_rows,392692
