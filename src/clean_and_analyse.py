@@ -170,7 +170,9 @@ def main() -> None:
     top_customers["revenue_gbp"] = top_customers["revenue_gbp"].round(2)
     top_customers.to_csv(OUT / "top_customers.csv", index=False)
 
-    # --- RFM snapshot (full segmentation is Day 4) ---------------------------
+    # --- RFM segmentation (Day 4) ------------------------------------------
+    # Snapshot is the day after the last cleaned invoice, so recency is
+    # measured as at the end of the data, not the start of the next day's run.
     snapshot = clean["InvoiceDate"].max() + pd.Timedelta(days=1)
     rfm = (
         clean.groupby("CustomerID")
@@ -183,8 +185,106 @@ def main() -> None:
     )
     rfm["recency_days"] = (snapshot - rfm["last_purchase"]).dt.days
     rfm["monetary_gbp"] = rfm["monetary_gbp"].round(2)
-    rfm = rfm.sort_values("monetary_gbp", ascending=False)
+
+    # Scores run 1 (weakest) to 5 (strongest). Recency and monetary are
+    # quintiles (fifths) of customers; recency is inverted so the most
+    # recent buyers score 5. Frequency uses order-count bands instead of
+    # quintiles because many customers share the same small order counts
+    # (e.g. 1,493 customers ordered once), which would blur the bands.
+    rfm["r_score"] = 5 - pd.qcut(
+        rfm["recency_days"], 5, labels=False, duplicates="drop"
+    )
+    rfm["m_score"] = (
+        pd.qcut(rfm["monetary_gbp"], 5, labels=False, duplicates="drop") + 1
+    )
+    rfm["f_score"] = pd.cut(
+        rfm["frequency"], bins=[0, 1, 2, 4, 9, float("inf")], labels=[1, 2, 3, 4, 5]
+    ).astype(int)
+    rfm["rfm_score"] = (
+        rfm["r_score"].astype(str)
+        + "-"
+        + rfm["f_score"].astype(str)
+        + "-"
+        + rfm["m_score"].astype(str)
+    )
+
+    # Segments are assigned in this priority order (first match wins), so
+    # every customer lands in exactly one segment. Rules use the scores
+    # above: R/F/M 4-5 = recent / frequent / high-spending.
+    segment_conditions = [
+        (rfm["r_score"] >= 4) & (rfm["f_score"] >= 4) & (rfm["m_score"] >= 4),
+        (rfm["r_score"] <= 2) & (rfm["f_score"] >= 4) & (rfm["m_score"] >= 4),
+        (rfm["f_score"] >= 4) & (rfm["r_score"] >= 3),
+        (rfm["r_score"] >= 4) & (rfm["f_score"] <= 2),
+        (rfm["r_score"] <= 2) & (rfm["f_score"] >= 3),
+        (rfm["r_score"] <= 2) & (rfm["f_score"] <= 2),
+    ]
+    segment_labels = [
+        "Champions",
+        "Can't lose them",
+        "Loyal",
+        "Promising",
+        "At-risk",
+        "Hibernating",
+    ]
+    rfm["segment"] = pd.Series("Occasional repeat buyers", index=rfm.index)
+    for condition, label in reversed(list(zip(segment_conditions, segment_labels))):
+        rfm.loc[condition, "segment"] = label
+
+    rfm = rfm[
+        [
+            "CustomerID",
+            "last_purchase",
+            "recency_days",
+            "frequency",
+            "monetary_gbp",
+            "r_score",
+            "f_score",
+            "m_score",
+            "rfm_score",
+            "segment",
+        ]
+    ]
+    rfm = rfm.sort_values("monetary_gbp", ascending=False).reset_index(drop=True)
+    rfm.to_csv(OUT / "rfm_customers.csv", index=False)
     rfm.head(20).to_csv(OUT / "rfm_top20_by_monetary.csv", index=False)
+
+    segment_summary = (
+        rfm.groupby("segment")
+        .agg(
+            customers=("CustomerID", "count"),
+            revenue_gbp=("monetary_gbp", "sum"),
+            avg_recency_days=("recency_days", "mean"),
+            avg_frequency=("frequency", "mean"),
+            avg_monetary_gbp=("monetary_gbp", "mean"),
+        )
+        .reset_index()
+    )
+    segment_summary["customer_share_pct"] = (
+        100 * segment_summary["customers"] / len(rfm)
+    ).round(2)
+    segment_summary["revenue_share_pct"] = (
+        100 * segment_summary["revenue_gbp"] / total_revenue
+    ).round(2)
+    segment_summary["revenue_gbp"] = segment_summary["revenue_gbp"].round(2)
+    segment_summary["avg_recency_days"] = segment_summary["avg_recency_days"].round(1)
+    segment_summary["avg_frequency"] = segment_summary["avg_frequency"].round(2)
+    segment_summary["avg_monetary_gbp"] = segment_summary[
+        "avg_monetary_gbp"
+    ].round(2)
+    segment_summary = segment_summary.sort_values(
+        "revenue_gbp", ascending=False
+    ).reset_index(drop=True)
+    segment_summary.to_csv(OUT / "rfm_segment_summary.csv", index=False)
+
+    chart_data = segment_summary.sort_values("customers")
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.barh(chart_data["segment"], chart_data["customers"])
+    ax.set_title("Customers per RFM segment")
+    ax.set_xlabel("Customers")
+    fig.tight_layout()
+    fig.savefig(OUT / "rfm_segment_customers.png", dpi=150)
+    plt.close(fig)
 
     repeat_customers = int((rfm["frequency"] > 1).sum())
     print(f"repeat customers: {repeat_customers} of {customers}")

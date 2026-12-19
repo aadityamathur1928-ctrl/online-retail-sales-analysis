@@ -116,11 +116,58 @@ that database and saves the answers as `outputs/sql_q1_*.csv` …
   small retailers rather than single-item consumer purchases, so product
   recommendations should focus on what goes together in a large basket.
 
+### Day 4: RFM customer segmentation
+
+Every customer is scored 1–5 on **Recency** (days since their last order,
+measured at 10 Dec 2011, the day after the last cleaned invoice),
+**Frequency** (number of orders) and **Monetary** value (total spend).
+Scores of 5 are the most recent, most frequent and highest-spending fifth
+of customers — for recency, a score of 4–5 means the last order was within
+about the most recent month. Frequency uses order-count bands (1 order = 1,
+2 = 2, 3–4 = 3, 5–9 = 4, 10+ = 5) because many customers share the same
+small order counts. Each customer then sits in exactly one segment
+(`outputs/rfm_customers.csv`, with segment totals in
+`outputs/rfm_segment_summary.csv`):
+
+| Segment | Who they are | Suggested approach |
+|---|---|---|
+| Champions | Recent, frequent and high-spending (R/F/M all 4–5) | Protect and reward them first |
+| Can't lose them | Cooling off (R 1–2) but formerly frequent, high-spending (F/M 4–5) | Personal win-back before they drift away |
+| Loyal | Frequent (F 4–5) and still warm (R 3+), but not Champions | Keep them close; nudge them back up |
+| Promising | Recently bought (R 4–5) but only 1–2 orders so far (F 1–2) | Help them to a second order |
+| At-risk | Cooling off (R 1–2) after at least 3–4 orders (F 3+) | Reminder or offer before they go dormant |
+| Hibernating | Cooling off (R 1–2) with only 1–2 orders (F 1–2) | Low-cost win-back only, if at all |
+| Occasional repeat buyers | Everyone else — mainly 3–4 orders, or last bought 1–2 months ago | Regular, low-pressure contact |
+
+- **A small group of best customers carries the business:** Champions are
+  795 customers (18.33%) but £5,480,751.83 (61.67%) of revenue. They last
+  bought on average 12.2 days before the snapshot, ordered 12.62 times on
+  average and spent £6,894.03 on average, so keeping stock and service
+  reliable for them matters most.
+- **The biggest group is worth the least attention:** Hibernating customers
+  are 1,325 people (30.54%) but only £676,413.23 (7.61%) of revenue — on
+  average their last order was 209.6 days before the snapshot and most
+  ordered only once or twice. Broad marketing spend aimed at them is
+  unlikely to pay back.
+- **A tiny group needs urgent, personal attention:** "Can't lose them" is
+  just 86 customers (1.98%, £231,046.06, 2.60% of revenue), but they
+  averaged 7.29 orders and £2,686.58 spend, and their last order was on
+  average 122.9 days ago. They used to be valuable and have gone quiet.
+- **Recent one-off buyers are the growth pool:** Promising customers are
+  527 people (12.15%) who bought 17.6 days ago on average but have only
+  1.54 orders on average. Turning them into repeat buyers is a cheaper win
+  than chasing customers who have been gone for months. At-risk customers
+  (297; 6.85% of customers, £408,915.37) sit between the two: they bought
+  regularly before, but their last order averaged 141.6 days ago.
+
 ## Limitations
 
 - Cancelled invoices (InvoiceNo starting with `C`) are excluded from revenue KPIs.
 - Rows without `CustomerID` are excluded; guest revenue is therefore understated.
 - `UnitPrice` includes some zero/negative adjustment lines, excluded from KPIs.
+- RFM segments are a snapshot at 10 Dec 2011, the day after the last cleaned
+  invoice; "recent" partly means buying near the end of the dataset period,
+  and Dec 2011 is only a partial month.
 - This is one retailer over one year; do not generalise to the whole market.
 
 ## Daily plan
