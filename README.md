@@ -160,6 +160,56 @@ small order counts. Each customer then sits in exactly one segment
   (297; 6.85% of customers, £408,915.37) sit between the two: they bought
   regularly before, but their last order averaged 141.6 days ago.
 
+### Day 5: top products and basket insights
+
+Day 1's product table included postage and manual lines, so this step
+re-ranks **real products only**, excluding `POST`, `M`, `DOT`, `C2`,
+`BANK CHARGES` and `PADS` (£149,981.25 of the cleaned total). Real-product
+revenue is £8,737,227.64. The full ranking is in
+`outputs/product_ranking.csv` (3,891 code-and-description rows for 3,659
+product codes), the top 20 in `outputs/top_products_real.csv` with a chart
+in `outputs/top_products_real.png`, basket shape in
+`outputs/basket_summary.csv`, and frequently-bought-together pairs in
+`outputs/frequently_bought_together.csv`. Pairs are counted by product
+code, among the 50 highest-revenue codes only, so the list stays readable.
+
+- **The headline "top product" should not be promoted on this evidence:**
+  `PAPER CRAFT , LITTLE BIRDIE` (£168,469.60, 1.93% of product revenue)
+  comes from a **single invoice** (80,995 units at £2.08, one customer).
+  Two other high rows are similar — `MEDIUM CERAMIC TOP STORAGE JAR`
+  (£81,416.73) got £77,183.60 (94.80%) from one of its 195 invoices, and
+  `PICNIC BASKET WICKER 60 PIECES` (£39,619.50) got £38,970 from 60 units
+  at £649.50 on one invoice, while the same code's "SMALL" version usually
+  sells for about £5.95. Check these bulk/pack lines with the business
+  before spending promotion money on them.
+- **The reliable sellers are widespread, not just high-value:**
+  `WHITE HANGING HEART T-LIGHT HOLDER` appears in 1,971 orders
+  (856 customers, £100,392.10) — the widest reach of any product — and
+  `REGENCY CAKESTAND 3 TIER` brings in the most believable revenue:
+  £142,264.75 across 1,703 orders and 881 customers, at about £11.50 a
+  unit. `JUMBO BAG RED RETROSPOT` (1,600 orders, £85,040.54), `PARTY
+  BUNTING` (1,379 orders) and `ASSORTED COLOUR BIRD ORNAMENT` (1,375)
+  follow. Keeping these in stock protects the most baskets.
+- **No single product dominates:** the top 10 real products together are
+  only 9.65% of product revenue and the top 20 only 13.62%, so range
+  breadth matters more than pushing one hero item.
+- **Buyers stock whole ranges, in large baskets:** the 18,402 invoices
+  containing real products hold a median of 15 distinct products
+  (mean 20.99); 65.54% contain at least 10 distinct products and 38.29%
+  at least 20. Recommendations should help buyers complete a range,
+  not squeeze one extra item into a small basket.
+- **Colour/design families are the natural bundles** (orders together;
+  share of the first product's orders that also contain the second):
+  `JUMBO BAG PINK POLKADOT` with `JUMBO BAG RED RETROSPOT` (546 orders;
+  62.69% of pink-bag orders), red with white `HANGING HEART T-LIGHT
+  HOLDER` (457; 67.30% of red-holder orders), the two `PAPER CHAIN KIT`
+  Christmas designs (451; 46.02%), `HEART OF WICKER SMALL` with `LARGE`
+  (407; 42.35%), and `SPOTTY BUNTING` with `PARTY BUNTING` (389; 38.55%).
+  "Other colours/designs also stocked" prompts and grouped displays fit
+  how these buyers already shop — although, with baskets this large,
+  pairs show what is stocked together, not proof that one item causes
+  the other to sell.
+
 ## Limitations
 
 - Cancelled invoices (InvoiceNo starting with `C`) are excluded from revenue KPIs.
@@ -168,6 +218,13 @@ small order counts. Each customer then sits in exactly one segment
 - RFM segments are a snapshot at 10 Dec 2011, the day after the last cleaned
   invoice; "recent" partly means buying near the end of the dataset period,
   and Dec 2011 is only a partial month.
+- Day 5 product rankings exclude non-product codes (`POST`, `M`, `DOT`,
+  `C2`, `BANK CHARGES`, `PADS`). Some product codes are reused for
+  different descriptions and prices (e.g. `22502`), and a few
+  single-invoice bulk lines dominate individual product totals — verify
+  those before promotion decisions. Basket pairs count codes bought on
+  the same invoice by largely wholesale buyers, so they show ranges
+  stocked together, not causal demand.
 - This is one retailer over one year; do not generalise to the whole market.
 
 ## Daily plan

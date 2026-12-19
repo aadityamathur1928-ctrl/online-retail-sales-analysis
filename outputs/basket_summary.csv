@@ -1,0 +1,8 @@
+metric,value
+product_revenue_gbp,8737227.64
+non_product_revenue_gbp,149981.25
+product_invoices,18402
+distinct_products_per_invoice_mean,20.99
+distinct_products_per_invoice_median,15.0
+pct_invoices_10plus_distinct_products,65.54
+pct_invoices_20plus_distinct_products,38.29

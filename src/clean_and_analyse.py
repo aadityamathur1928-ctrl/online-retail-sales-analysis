@@ -8,6 +8,8 @@ also written to data/processed/online_retail.db (gitignored, local only)
 so sql/queries.sql and src/run_sql_queries.py can run against it.
 """
 import sqlite3
+from collections import Counter
+from itertools import combinations
 from pathlib import Path
 
 import matplotlib
@@ -285,6 +287,120 @@ def main() -> None:
     fig.tight_layout()
     fig.savefig(OUT / "rfm_segment_customers.png", dpi=150)
     plt.close(fig)
+
+    # --- Top products (real products) and baskets (Day 5) ------------------
+    # Day 1's top-products table still contains postage/manual lines, so
+    # Day 5 re-ranks real products only. These codes are charges/carriage,
+    # not stock: POST/DOT postage, C2 carriage, M manual adjustment,
+    # BANK CHARGES, and PADS (padding on cushions, £0.00 after rounding).
+    non_product_codes = {"POST", "M", "DOT", "C2", "BANK CHARGES", "PADS"}
+    # StockCode mixes ints and text in the spreadsheet; normalise to text
+    # here only, so the Day 1-4 outputs above stay exactly as before.
+    products = clean.assign(
+        StockCode=clean["StockCode"].astype(str).str.strip()
+    )
+    products = products[~products["StockCode"].isin(non_product_codes)]
+    product_revenue = float(products["Revenue"].sum())
+    non_product_revenue = total_revenue - product_revenue
+
+    product_ranking = (
+        products.groupby(["StockCode", "Description"])
+        .agg(
+            units_sold=("Quantity", "sum"),
+            revenue_gbp=("Revenue", "sum"),
+            orders=("InvoiceNo", "nunique"),
+            customers=("CustomerID", "nunique"),
+        )
+        .reset_index()
+        .sort_values("revenue_gbp", ascending=False)
+        .reset_index(drop=True)
+    )
+    product_ranking["revenue_share_pct"] = (
+        100 * product_ranking["revenue_gbp"] / product_revenue
+    ).round(2)
+    product_ranking["avg_unit_price_gbp"] = (
+        product_ranking["revenue_gbp"] / product_ranking["units_sold"]
+    ).round(2)
+    product_ranking["revenue_gbp"] = product_ranking["revenue_gbp"].round(2)
+    product_ranking.to_csv(OUT / "product_ranking.csv", index=False)
+    product_ranking.head(20).to_csv(OUT / "top_products_real.csv", index=False)
+
+    top10_products = product_ranking.head(10).iloc[::-1]
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.barh(top10_products["Description"], top10_products["revenue_gbp"])
+    ax.set_title("Top 10 products by revenue (real products only, GBP)")
+    ax.set_xlabel("Revenue (GBP)")
+    fig.tight_layout()
+    fig.savefig(OUT / "top_products_real.png", dpi=150)
+    plt.close(fig)
+
+    # Basket shape: distinct real products per invoice.
+    distinct_per_invoice = products.groupby("InvoiceNo")["StockCode"].nunique()
+    basket_summary = {
+        "product_revenue_gbp": round(product_revenue, 2),
+        "non_product_revenue_gbp": round(non_product_revenue, 2),
+        "product_invoices": int(products["InvoiceNo"].nunique()),
+        "distinct_products_per_invoice_mean": round(
+            float(distinct_per_invoice.mean()), 2
+        ),
+        "distinct_products_per_invoice_median": round(
+            float(distinct_per_invoice.median()), 2
+        ),
+        "pct_invoices_10plus_distinct_products": round(
+            100 * float((distinct_per_invoice >= 10).mean()), 2
+        ),
+        "pct_invoices_20plus_distinct_products": round(
+            100 * float((distinct_per_invoice >= 20).mean()), 2
+        ),
+    }
+    pd.DataFrame(
+        basket_summary.items(), columns=["metric", "value"], dtype=object
+    ).to_csv(OUT / "basket_summary.csv", index=False)
+
+    # Frequently bought together: pairs among the 50 highest-revenue codes
+    # that share an invoice. Restricting to the top 50 keeps the list to
+    # commercially relevant pairs instead of every long-tail combination.
+    # With baskets this large, a pair means "often stocked together by the
+    # same buyer", not proof that one product causes the other to sell.
+    top50_codes = set(
+        products.groupby("StockCode")["Revenue"].sum().nlargest(50).index
+    )
+    description_by_code = (
+        products.groupby("StockCode")["Description"]
+        .agg(lambda descriptions: descriptions.mode().iloc[0])
+        .to_dict()
+    )
+    invoice_counts_by_code = products.groupby("StockCode")["InvoiceNo"].nunique()
+    pair_counts: Counter[tuple[str, str]] = Counter()
+    for codes in products.groupby("InvoiceNo")["StockCode"].unique():
+        top_codes = sorted(set(codes) & top50_codes)
+        pair_counts.update(combinations(top_codes, 2))
+
+    n_product_invoices = basket_summary["product_invoices"]
+    pair_rows = []
+    for (code_a, code_b), together in pair_counts.most_common(20):
+        orders_a = int(invoice_counts_by_code[code_a])
+        orders_b = int(invoice_counts_by_code[code_b])
+        lift = (together / n_product_invoices) / (
+            (orders_a / n_product_invoices) * (orders_b / n_product_invoices)
+        )
+        pair_rows.append(
+            {
+                "stock_code_a": code_a,
+                "description_a": description_by_code[code_a],
+                "stock_code_b": code_b,
+                "description_b": description_by_code[code_b],
+                "orders_together": together,
+                "orders_a": orders_a,
+                "orders_b": orders_b,
+                "pct_a_also_b": round(100 * together / orders_a, 2),
+                "pct_b_also_a": round(100 * together / orders_b, 2),
+                "lift": round(lift, 2),
+            }
+        )
+    pd.DataFrame(pair_rows).to_csv(
+        OUT / "frequently_bought_together.csv", index=False
+    )
 
     repeat_customers = int((rfm["frequency"] > 1).sum())
     print(f"repeat customers: {repeat_customers} of {customers}")
