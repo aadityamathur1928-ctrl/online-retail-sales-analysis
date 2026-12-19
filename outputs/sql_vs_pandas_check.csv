@@ -1,0 +1,8 @@
+check,status,detail
+total_revenue,PASS,"SQL £8,887,208.89 vs pandas £8,887,208.89 (diff £0.00)"
+q1_monthly,PASS,13 of 13 months match on orders; max revenue diff £0.00
+q2_country,PASS,"37 of 37 countries match; max revenue diff £0.00, max share diff 0.00pp"
+q3_top_products,PASS,top 20 StockCodes in same order; max revenue diff £0.00
+q4_top_customers,PASS,top 20 customers in same order; max revenue diff £0.00
+q5_repeat_rate,PASS,SQL 2845 (65.58%) vs pandas 2845 (65.58%)
+q6_basket_size,PASS,SQL 21.19 lines / 278.01 units per order vs pandas 21.19 / 278.01

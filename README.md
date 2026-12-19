@@ -40,6 +40,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 # place "Online Retail.xlsx" in data/raw/ (download link above)
 python src/clean_and_analyse.py
+python src/run_sql_queries.py   # Day 3: runs sql/queries.sql in SQLite and checks it vs pandas
 ```
 
 Outputs are written to `outputs/` (CSV tables + PNG charts).
@@ -93,6 +94,27 @@ order value (AOV = revenue ÷ orders), and month-on-month (MoM) revenue change.
 - **Partial-month caution:** Dec 2011 covers only 1–9 Dec, so its −55.27%
   MoM change and £664.77 AOV are not comparable with full months and do
   not show a collapse in demand.
+
+### Day 3: SQL business questions in SQLite
+
+`src/clean_and_analyse.py` now also writes the cleaned rows to a local
+SQLite database (`data/processed/online_retail.db`, not committed).
+`src/run_sql_queries.py` runs every query in `sql/queries.sql` against
+that database and saves the answers as `outputs/sql_q1_*.csv` …
+`outputs/sql_q6_*.csv`.
+
+- **SQL and pandas agree exactly:** total revenue (£8,887,208.89), all
+  13 months, all 37 countries, and the top-20 products and customers
+  match the pandas tables with a £0.00 difference (see
+  `outputs/sql_vs_pandas_check.csv`, all checks PASS). Either route can
+  be used to reproduce the headline numbers.
+- **Most spending comes from returning buyers:** 2,845 of 4,338 customers
+  (65.58%) ordered more than once, so keeping repeat buyers happy matters
+  more than one-off sales.
+- **Orders are large, multi-line baskets:** the average order has 21.19
+  product lines and 278.01 units. These look like bulk orders placed by
+  small retailers rather than single-item consumer purchases, so product
+  recommendations should focus on what goes together in a large basket.
 
 ## Limitations
 

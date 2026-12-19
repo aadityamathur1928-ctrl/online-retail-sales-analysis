@@ -1,10 +1,13 @@
-"""Day 1 pipeline: clean UCI Online Retail data and produce KPI outputs.
+"""Clean the UCI Online Retail data, produce KPI outputs and a SQLite DB.
 
 Run from the repo root after installing requirements and placing
 `Online Retail.xlsx` in data/raw/:
     python src/clean_and_analyse.py
-Outputs (CSV + PNG) are written to outputs/.
+Outputs (CSV + PNG) are written to outputs/. The cleaned `sales` table is
+also written to data/processed/online_retail.db (gitignored, local only)
+so sql/queries.sql and src/run_sql_queries.py can run against it.
 """
+import sqlite3
 from pathlib import Path
 
 import matplotlib
@@ -16,15 +19,27 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw" / "Online Retail.xlsx"
 OUT = ROOT / "outputs"
+DB_PATH = ROOT / "data" / "processed" / "online_retail.db"
+SALES_COLUMNS = [
+    "InvoiceNo",
+    "StockCode",
+    "Description",
+    "Quantity",
+    "InvoiceDate",
+    "UnitPrice",
+    "CustomerID",
+    "Country",
+    "Revenue",
+]
 
 
-def main() -> None:
+def load_clean() -> tuple[pd.DataFrame, dict[str, int]]:
+    """Load the raw file and apply the cleaning rules used for every KPI."""
     if not RAW.exists():
         raise FileNotFoundError(
             f"Missing {RAW}. Download 'Online Retail.xlsx' from "
             "https://archive.ics.uci.edu/dataset/352/online+retail into data/raw/"
         )
-    OUT.mkdir(exist_ok=True)
 
     df = pd.read_excel(RAW, engine="openpyxl")
     quality: dict[str, int] = {"rows_loaded": len(df)}
@@ -43,6 +58,24 @@ def main() -> None:
 
     clean = clean.drop_duplicates()
     quality["after_deduplicate"] = len(clean)
+    return clean, quality
+
+
+def write_sales_db(clean: pd.DataFrame, db_path: Path = DB_PATH) -> Path:
+    """Write the cleaned rows as a `sales` table in a local SQLite file."""
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    sales = clean[SALES_COLUMNS].copy()
+    sales["InvoiceDate"] = sales["InvoiceDate"].dt.strftime("%Y-%m-%d %H:%M:%S")
+    with sqlite3.connect(db_path) as con:
+        sales.to_sql("sales", con, if_exists="replace", index=False)
+    return db_path
+
+
+def main() -> None:
+    OUT.mkdir(exist_ok=True)
+
+    clean, quality = load_clean()
+    write_sales_db(clean)
     pd.DataFrame(quality.items(), columns=["step", "rows"]).to_csv(
         OUT / "data_quality.csv", index=False
     )
