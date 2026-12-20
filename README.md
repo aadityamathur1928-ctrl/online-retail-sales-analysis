@@ -210,6 +210,17 @@ code, among the 50 highest-revenue codes only, so the list stays readable.
   pairs show what is stocked together, not proof that one item causes
   the other to sell.
 
+### Day 6: findings memo and limitations
+
+[`docs/findings-memo.md`](docs/findings-memo.md) pulls Days 1–5 into one
+business memo: protect Champions/Loyal buyers first, win back the 86
+"Can't lose them" customers personally, convert Promising one-off buyers
+to a second order, spend little on Hibernating customers, verify one-off
+bulk product lines before promoting them, and merchandise by
+colour/design family. It also lists the limits — cancelled/guest orders
+excluded, Dec 2011 partial, reused product codes, and one-invoice bulk
+lines that inflate individual product totals.
+
 ## Limitations
 
 - Cancelled invoices (InvoiceNo starting with `C`) are excluded from revenue KPIs.
