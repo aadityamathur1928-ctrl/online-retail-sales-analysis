@@ -221,6 +221,25 @@ colour/design family. It also lists the limits — cancelled/guest orders
 excluded, Dec 2011 partial, reused product codes, and one-invoice bulk
 lines that inflate individual product totals.
 
+### Day 7: reproducibility check and key charts
+
+On 21 Dec 2026 the full pipeline was re-run from a fresh clone (raw
+`Online Retail.xlsx` placed in `data/raw/` as above, since it is not
+committed) with `src/clean_and_analyse.py` followed by
+`src/run_sql_queries.py`. Every regenerated CSV/PNG in `outputs/` matched
+the committed files exactly, and all seven SQL-vs-pandas checks passed
+again with £0.00 differences — so anyone following *How to run* gets the
+same headline numbers: £8,887,208.89 revenue, 18,532 orders, 4,338
+customers, 392,692 cleaned rows.
+
+![Monthly revenue trend](outputs/monthly_revenue.png)
+
+![Revenue by country (top 10)](outputs/revenue_by_country_top10.png)
+
+![Top real products by revenue](outputs/top_products_real.png)
+
+![RFM segment sizes](outputs/rfm_segment_customers.png)
+
 ## Limitations
 
 - Cancelled invoices (InvoiceNo starting with `C`) are excluded from revenue KPIs.
