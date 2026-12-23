@@ -20,7 +20,8 @@ UCI Online Retail dataset (a UK-based, non-store online retailer, Dec 2010–Dec
 
 ## Tools
 
-- Python (pandas, matplotlib, openpyxl) for cleaning, KPIs, RFM and charts
+- Python (pandas, numpy, matplotlib, openpyxl) for cleaning, KPIs, RFM and charts
+- scikit-learn for the Day 8 K-Means customer clustering
 - SQL (SQLite-compatible queries in `sql/queries.sql`)
 
 ## KPI definitions
@@ -41,6 +42,7 @@ pip install -r requirements.txt
 # place "Online Retail.xlsx" in data/raw/ (download link above)
 python src/clean_and_analyse.py
 python src/run_sql_queries.py   # Day 3: runs sql/queries.sql in SQLite and checks it vs pandas
+python src/kmeans_segments.py   # Day 8: clusters customers on the RFM table from step 1
 ```
 
 Outputs are written to `outputs/` (CSV tables + PNG charts).
@@ -50,7 +52,7 @@ Outputs are written to `outputs/` (CSV tables + PNG charts).
 ```
 data/raw/        raw download (not committed)
 data/processed/  cleaned data (not committed)
-docs/            data dictionary + 7-day roadmap
+docs/            data dictionary + roadmap (Phase 1 + Phase 2)
 outputs/         KPI tables and charts (committed)
 sql/             SQLite queries answering the business questions
 src/             reproducible Python pipeline
@@ -240,6 +242,43 @@ customers, 392,692 cleaned rows.
 
 ![RFM segment sizes](outputs/rfm_segment_customers.png)
 
+### Day 8: RFM + K-Means customer clustering
+
+The optional extension from the project overview: customers are grouped by
+K-Means on log-transformed Recency, Frequency and Monetary values (scaled to
+mean 0 / SD 1, `random_state=42`). We use **k = 4**: smaller k gives only
+coarse groups, while from k = 5 onward the smallest cluster drops below 8% of
+customers and silhouette does not improve. The silhouette score is highest at
+k = 2, but that only splits customers into an active/lapsed pair (all k from
+2 to 8 are in `outputs/kmeans_k_selection.csv`).
+
+| Cluster | Customers | % customers | % revenue | Avg days since last order | Avg orders | Avg spend |
+|---|---:|---:|---:|---:|---:|---:|
+| High-value frequent buyers | 714 | 16.46% | 64.91% | 12.2 | 13.75 | £8,079.99 |
+| Mid-value regulars | 1,169 | 26.95% | 23.65% | 71.8 | 4.07 | £1,798.11 |
+| Recent low-spend buyers | 834 | 19.23% | 5.24% | 17.6 | 2.19 | £558.28 |
+| Lapsed low-spend buyers | 1,621 | 37.37% | 6.19% | 181.4 | 1.32 | £339.60 |
+
+- **Revenue is concentrated:** 16.46% of customers (714 high-value frequent
+  buyers) bring in 64.91% of revenue, while the 37.37% lapsed low-spend group
+  brings in only 6.19%.
+- **The clusters agree with the Day 4 rules without using them as input:**
+  91.3% of high-value frequent buyers are rule-based Champions, 59.5% of
+  recent low-spend buyers are Promising, and 75.6% of lapsed low-spend buyers
+  are Hibernating.
+- **The real gain is inside "Mid-value regulars":** it mixes 133 Champions
+  with 311 At-risk / Can't-lose-them customers (26.6% of the cluster), so the
+  average hides a win-back pocket worth a separate campaign. Rule-based
+  labels remain the operational segments; clustering is a cross-check and a
+  way to spot mixed groups.
+
+Outputs: `kmeans_cluster_summary.csv`, `kmeans_vs_rfm_segments.csv`,
+`rfm_kmeans_customers.csv`, `kmeans_k_selection.csv` and the charts below.
+
+![K-Means k selection](outputs/kmeans_k_selection.png)
+
+![K-Means cluster profiles](outputs/kmeans_cluster_profiles.png)
+
 ## Limitations
 
 - Cancelled invoices (InvoiceNo starting with `C`) are excluded from revenue KPIs.
@@ -259,4 +298,5 @@ customers, 392,692 cleaned rows.
 
 ## Daily plan
 
-See `docs/ROADMAP.md` — one small commit per day for 7 days.
+See `docs/ROADMAP.md` — Phase 1 (Days 1–7) is complete; Phase 2 (Days 8–14)
+adds deeper analysis, one small commit at a time.

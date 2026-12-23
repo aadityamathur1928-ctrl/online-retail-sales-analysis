@@ -1,0 +1,5 @@
+kmeans_cluster,customers,revenue_gbp,avg_recency_days,median_recency_days,avg_frequency,median_frequency,avg_monetary_gbp,median_monetary_gbp,cluster_name,customer_share_pct,revenue_share_pct,most_common_rfm_segment,most_common_rfm_segment_share_pct,pct_rule_based_champions
+3,714,5769115.66,12.2,8.0,13.75,10.0,8079.99,3720.97,High-value frequent buyers,16.46,64.91,Champions,91.3,91.3
+0,1169,2101987.99,71.8,57.0,4.07,4.0,1798.11,1341.65,Mid-value regulars,26.95,23.65,Occasional repeat buyers,38.1,11.4
+2,834,465608.17,17.6,17.0,2.19,2.0,558.28,481.03,Recent low-spend buyers,19.23,5.24,Promising,59.5,1.2
+1,1621,550497.07,181.4,174.0,1.32,1.0,339.6,294.24,Lapsed low-spend buyers,37.37,6.19,Hibernating,75.6,0.0
