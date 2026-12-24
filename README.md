@@ -20,7 +20,7 @@ UCI Online Retail dataset (a UK-based, non-store online retailer, Dec 2010–Dec
 
 ## Tools
 
-- Python (pandas, numpy, matplotlib, openpyxl) for cleaning, KPIs, RFM and charts
+- Python (pandas, numpy, matplotlib, openpyxl) for cleaning, KPIs, RFM, cancellation analysis and charts
 - scikit-learn for the Day 8 K-Means customer clustering
 - SQL (SQLite-compatible queries in `sql/queries.sql`)
 
@@ -42,6 +42,7 @@ pip install -r requirements.txt
 # place "Online Retail.xlsx" in data/raw/ (download link above)
 python src/clean_and_analyse.py
 python src/run_sql_queries.py   # Day 3: runs sql/queries.sql in SQLite and checks it vs pandas
+python src/cancellations_analysis.py  # Day 9: cancellation rates by month/country/product
 python src/kmeans_segments.py   # Day 8: clusters customers on the RFM table from step 1
 ```
 
@@ -279,6 +280,63 @@ Outputs: `kmeans_cluster_summary.csv`, `kmeans_vs_rfm_segments.csv`,
 
 ![K-Means cluster profiles](outputs/kmeans_cluster_profiles.png)
 
+### Day 9: cancellations and returns
+
+`src/cancellations_analysis.py` reads the raw workbook and quantifies every
+C-prefixed invoice after removing exact duplicate rows (37 rows), keeping
+lines with a valid date, negative quantity and positive price. It compares
+those with all valid completed positive invoice lines, including guest
+sales, so rates use one universe: cancelled ÷ (completed + cancelled).
+
+- **Scale (all valid invoice lines):** 3,836 cancelled invoices, 9,251 lines,
+  275,560 units and **£893,979.73** cancelled, against £10,642,110.80 of
+  completed positive sales (19,960 invoices, 5,572,420 units). That is
+  **7.75% of gross value** (£893,979.73 of £11,536,090.53 before
+  cancellations), **16.12% of invoices** and **4.71% of units**. Netting
+  those recorded cancellations leaves **£9,748,131.07** before the existing
+  no-CustomerID exclusions.
+- **Link to the headline KPI:** the cleaned revenue of £8,887,208.89 covers
+  identified customers only. Within that universe, 18,532 completed
+  invoices are matched by 3,654 cancelled invoices worth £608,689.47
+  (6.41% of £9,495,898.36 gross; netting would leave £8,278,519.42). Another
+  182 cancelled invoices worth £285,290.26 have no CustomerID and are in the
+  all-line totals only. These are mechanical period nets: the file has no
+  original-invoice link, so some C lines may reverse sales outside the
+  dataset dates.
+- **Invoice count overstates the day-to-day risk; a few reversals drive the
+  value:** the median cancelled invoice is £16.84 against a £233.05 mean,
+  and the 10 largest cancelled invoices carry 44.67% of cancelled value.
+  Manage by value and reason, not just cancellation count.
+- **The two biggest stock reversals explain the spike months:** the Day 5
+  "top product" `PAPER CRAFT , LITTLE BIRDIE` (£168,469.60) was reversed by
+  C581484 on 9 Dec 2011; its net after cancellations is **£0**.
+  `MEDIUM CERAMIC TOP STORAGE JAR` has £81,700.92 completed sales but
+  £77,479.64 cancelled (C541433 in Jan 2011), leaving £4,221.28. These two
+  invoices drive Jan 2011's 16.00% and Dec 2011's 24.33% value cancellation
+  rates. Outside January, every full month is between 3.08% and 8.49%
+  (Nov 2011: 3.08%, Sep 2011: 3.55%); Dec 2011 covers only 1–9 Dec.
+- **Cancellations are not all merchandise returns:** `AMAZONFEE`
+  (£235,281.59, 26.32% of cancelled value) and `M` / Manual (£146,784.46,
+  16.42%) are fee/manual adjustment codes and together are 42.74% of
+  cancelled value. Keep them in the revenue reconciliation, but do not read
+  them as physical returns or use raw cancellation value as a returns rate.
+- **Geography follows the home market:** the UK accounts for £812,491.79
+  (90.88%) of cancelled value at an 8.28% value rate. EIRE (£20,147.14,
+  6.64%) and France (£12,308.26, 5.55%) follow by value. Singapore
+  (£12,158.90, 36.36%) and Hong Kong (£5,574.76, 26.47%) have high rates on
+  only 3 and 4 cancelled invoices — worth checking, not a trend.
+- **Net-revenue action:** report gross sales, cancellations and net revenue
+  together; treat `PAPER CRAFT` and `MEDIUM CERAMIC` as reversed/volatile,
+  not reliable top sellers, and review large C lines with finance before
+  calling them returns.
+
+Outputs: `cancellations_summary.csv`, `cancellations_by_month.csv`,
+`cancellations_by_country.csv`, `cancellations_by_product.csv`,
+`top_cancelled_products.csv`, `top_cancelled_invoices.csv` and the chart
+below.
+
+![Monthly cancellation rate](outputs/monthly_cancellation_rate.png)
+
 ## Limitations
 
 - Cancelled invoices (InvoiceNo starting with `C`) are excluded from revenue KPIs.
@@ -294,6 +352,9 @@ Outputs: `kmeans_cluster_summary.csv`, `kmeans_vs_rfm_segments.csv`,
   those before promotion decisions. Basket pairs count codes bought on
   the same invoice by largely wholesale buyers, so they show ranges
   stocked together, not causal demand.
+- Cancelled and returned lines cannot be linked to their original invoice;
+  C-prefixed entries also mix merchandise with fee/manual adjustments (e.g.
+  `AMAZONFEE`, `M`), and 182 cancelled invoices lack a CustomerID.
 - This is one retailer over one year; do not generalise to the whole market.
 
 ## Daily plan
