@@ -13,6 +13,7 @@ fully observed, and cells that would need partial months are left blank.
 Outputs (written to outputs/):
     cohort_retention_counts.csv  active customers per cohort and month offset
     cohort_retention_pct.csv     the same as % of cohort size
+    cohort_retention_heatmap.png heatmap of the % table (blank = not observed)
 
 Run from the repo root after installing requirements and placing
 `Online Retail.xlsx` in data/raw/:
@@ -21,6 +22,10 @@ Run from the repo root after installing requirements and placing
 from pathlib import Path
 import sys
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np
 import pandas as pd
 
@@ -31,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs"
 COUNTS_PATH = OUT / "cohort_retention_counts.csv"
 PCT_PATH = OUT / "cohort_retention_pct.csv"
+HEATMAP_PATH = OUT / "cohort_retention_heatmap.png"
 
 
 def month_index(dates: pd.Series) -> pd.Series:
@@ -88,6 +94,36 @@ def weighted_retention(counts: pd.DataFrame, cohort_size: pd.Series, k: int) -> 
     return rate, int(observable.sum())
 
 
+def plot_heatmap(pct: pd.DataFrame, path: Path = HEATMAP_PATH) -> Path:
+    """Heatmap of retention % by cohort (rows) and months since first order (columns)."""
+    values = pct.drop(columns="cohort_size").astype(float)
+    masked = np.ma.masked_invalid(values.to_numpy())
+
+    fig, ax = plt.subplots(figsize=(11, 6))
+    image = ax.imshow(masked, cmap="Blues", aspect="auto", vmin=0, vmax=50)
+    ax.set_facecolor("white")
+    ax.set_xticks(range(values.shape[1]))
+    ax.set_xticklabels([c.replace("month_", "") for c in values.columns])
+    ax.set_yticks(range(values.shape[0]))
+    ax.set_yticklabels(values.index)
+    ax.set_xlabel("Months since first purchase")
+    ax.set_ylabel("Cohort (first purchase month)")
+    ax.set_title("Cohort retention: % of customers ordering again")
+
+    for i in range(values.shape[0]):
+        for j in range(values.shape[1]):
+            v = values.iat[i, j]
+            if not np.isnan(v):
+                colour = "white" if v > 30 else "black"
+                ax.text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=8, color=colour)
+
+    fig.colorbar(image, ax=ax, label="% of cohort (capped at 50 for colour)")
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return path
+
+
 def main() -> None:
     clean, _ = load_clean()
     counts, cohort_size, last_full_idx = build_retention(clean)
@@ -103,6 +139,7 @@ def main() -> None:
     pct.insert(0, "cohort_size", cohort_size.astype(int))
     pct.index.name = "cohort_month"
     pct.to_csv(PCT_PATH, na_rep="")
+    plot_heatmap(pct)
 
     print(f"Last fully observed month: {index_to_label(last_full_idx)}")
     print(f"Cohorts: {len(counts)}  (first {counts.index[0]}, last {counts.index[-1]})")

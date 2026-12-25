@@ -366,7 +366,11 @@ and only through Nov 2011.
 Output: `outputs/cohort_retention_counts.csv` (active customers per cohort
 and months since first purchase) and `outputs/cohort_retention_pct.csv` (the
 same as a percentage of cohort size). Blank cells are months not yet observed.
-The heatmap and full commentary come in the next steps of Day 10.
+The heatmap below shows the same percentages at a glance: the diagonal edge
+is where observation stops, and the Dec 2010 row stays darkest through
+month 11.
+
+![Cohort retention heatmap](outputs/cohort_retention_heatmap.png)
 
 ## Limitations
 
