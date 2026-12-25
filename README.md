@@ -337,6 +337,37 @@ below.
 
 ![Monthly cancellation rate](outputs/monthly_cancellation_rate.png)
 
+### Day 10: cohort retention
+
+`src/cohort_analysis.py` groups identified customers by the month of their
+first valid purchase and counts how many came back in each later month. It
+uses the same cleaning as the KPI pipeline. December 2011 is partial (data
+ends 9 Dec), so only the 12 cohorts from Dec 2010 to Nov 2011 are measured,
+and only through Nov 2011.
+
+- **Typical customer returns about one in four in the next month:** averaged
+  across cohorts, **23.65%** of customers order again one month after their
+  first purchase, **26.92%** after three months and **28.73%** after six
+  months (weighted by cohort size, with the cohorts that have reached each
+  month).
+- **The Dec 2010 cohort is the strongest:** 885 customers, the largest group
+  by a wide margin. **36.61%** come back in month 1, and **50.28%** are
+  active in month 11 (Nov 2011, Black Friday and pre-Christmas period). Its
+  first-month retention is well above every later cohort.
+- **Later cohorts settle lower:** Jan–Aug 2011 cohorts (169–452 customers)
+  mostly retain **15–22%** in month 1. The Sep and Oct 2011 cohorts are at
+  **23.41%** and **24.02%**, the best of the rest and a sign that autumn
+  buyers come back more often.
+- **Caveat on the first cohort:** the data starts on 1 Dec 2010, so the Dec
+  2010 cohort includes customers who had already bought before the dataset
+  began. Read its high retention as a mix of new and existing buyers, not
+  purely new ones.
+
+Output: `outputs/cohort_retention_counts.csv` (active customers per cohort
+and months since first purchase) and `outputs/cohort_retention_pct.csv` (the
+same as a percentage of cohort size). Blank cells are months not yet observed.
+The heatmap and full commentary come in the next steps of Day 10.
+
 ## Limitations
 
 - Cancelled invoices (InvoiceNo starting with `C`) are excluded from revenue KPIs.
