@@ -372,6 +372,26 @@ month 11.
 
 ![Cohort retention heatmap](outputs/cohort_retention_heatmap.png)
 
+### Day 11: customer concentration
+
+`src/concentration_analysis.py` ranks the 4,338 identified customers by net
+revenue (cancellations excluded, same cleaning as the KPI pipeline) and shows
+how much of the total each top group brings in.
+
+- **A small group carries the business:** the top 1% of customers (44 people)
+  generate **32.06%** of net revenue (£2.85m of £8.89m).
+- **Top 5% is about half:** 217 customers account for **50.46%** of revenue.
+- **Top 20% is three quarters:** 868 customers account for **74.68%**. The
+  bottom half of customers together adds only about 8% (100% minus 92.19% for
+  the top 50%).
+- **What it means:** losing or failing to retain a few dozen large accounts
+  would move monthly revenue far more than any change in the long tail. Retention
+  effort for the top 1–5% (account management, early contact with lapsing big
+  buyers) is worth more than broad campaigns.
+
+Output: `outputs/customer_concentration_summary.csv` (revenue share for the top
+1%, 5%, 10%, 20% and 50% of customers).
+
 ## Limitations
 
 - Cancelled invoices (InvoiceNo starting with `C`) are excluded from revenue KPIs.
