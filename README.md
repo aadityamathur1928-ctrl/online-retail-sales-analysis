@@ -44,6 +44,7 @@ python src/clean_and_analyse.py
 python src/run_sql_queries.py   # Day 3: runs sql/queries.sql in SQLite and checks it vs pandas
 python src/cancellations_analysis.py  # Day 9: cancellation rates by month/country/product
 python src/kmeans_segments.py   # Day 8: clusters customers on the RFM table from step 1
+python src/forecast_baseline.py  # Day 13: naive and 3-month-average revenue forecast backtest
 ```
 
 Outputs are written to `outputs/` (CSV tables + PNG charts).
@@ -414,6 +415,24 @@ each line, and by the total value of each invoice (cancellations excluded).
 Outputs: `outputs/price_band_summary.csv` (lines, units and revenue per unit-price
 band) and `outputs/order_value_band_summary.csv` (orders and revenue per invoice
 value band, with a `wholesale_scale` flag for invoices of £500 and above).
+
+### Day 13: monthly revenue forecast baseline
+
+`src/forecast_baseline.py` tests two simple forecasts of next month's revenue on
+the 12 complete months (Dec 2010 to Nov 2011; Dec 2011 is partial and excluded).
+Each forecast uses only earlier months, tested month by month from Mar to Nov 2011.
+
+- **Naive (last month's revenue):** misses by 17.0% on average (£124k a month).
+- **3-month average:** misses by 16.8% on average (£144k a month), and does
+  better in Jul and Aug 2011 but worse in Mar to May and Sep to Nov.
+- **Both under-forecast the autumn climb:** revenue rose from about £600k in
+  Jul to £1.16m in Nov, and neither baseline followed that growth.
+- **What it means:** with one year of data, seasonality cannot be estimated
+  yet (only one December), so a baseline like this is a reference point, not a
+  planning forecast. Any future model should beat about 17% error to add value.
+
+Outputs: `outputs/forecast_backtest.csv` (month-by-month actual vs each forecast,
+with absolute errors).
 
 ## Limitations
 
