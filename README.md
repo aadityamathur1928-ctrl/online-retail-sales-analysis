@@ -392,6 +392,29 @@ how much of the total each top group brings in.
 Output: `outputs/customer_concentration_summary.csv` (revenue share for the top
 1%, 5%, 10%, 20% and 50% of customers).
 
+### Day 12: price bands and order sizes
+
+`src/price_band_analysis.py` splits net revenue two ways: by the unit price of
+each line, and by the total value of each invoice (cancellations excluded).
+
+- **Half of revenue comes from items under £2.50:** lines priced below £2.50
+  make up 62% of sold lines and 50.25% of net revenue (11.75% + 38.50%).
+  Items at £10 and above are 7.52% of revenue.
+- **Big orders drive the business:** invoices of £500 or more are 22.7% of
+  orders (4,210 of 18,532) but 62.1% of revenue (£5.52m of £8.89m).
+- **Small baskets matter little:** invoices under £100 are 11.8% of orders and
+  only 1.2% of revenue.
+- **Promotion implications:** a discount on cheap lines reaches half of revenue
+  but risks giving away margin on the most common purchases. Promotions aimed
+  at the mass of small baskets are unlikely to move revenue much. The stronger
+  lever is keeping the large, mostly wholesale-style orders (linked to the Day 11
+  concentration finding). Test any price change on a subset of buyers before
+  rolling it out.
+
+Outputs: `outputs/price_band_summary.csv` (lines, units and revenue per unit-price
+band) and `outputs/order_value_band_summary.csv` (orders and revenue per invoice
+value band, with a `wholesale_scale` flag for invoices of £500 and above).
+
 ## Limitations
 
 - Cancelled invoices (InvoiceNo starting with `C`) are excluded from revenue KPIs.

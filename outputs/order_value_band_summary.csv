@@ -1,0 +1,5 @@
+order_band,orders,units,revenue_gbp,order_share_pct,revenue_share_pct,wholesale_scale
+<£100,2195,67617,107731.68,11.84,1.21,False
+£100–500,12127,1985539,3259091.38,65.44,36.67,False
+"£500–1,000",2896,1164908,1977134.6,15.63,22.25,True
+"£1,000+",1314,1933938,3543251.23,7.09,39.87,True
